@@ -1,0 +1,11 @@
+{
+  "printer": {
+    "vendorId": "",
+    "productId": "",
+    "comment": "Leave empty for auto-detection, or specify vendor/product IDs in hex format (e.g., '04f9', '20d1')"
+  },
+  "server": {
+    "port": 3000,
+    "host": "0.0.0.0"
+  }
+}
