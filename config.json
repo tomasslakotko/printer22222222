@@ -2,7 +2,8 @@
   "printer": {
     "vendorId": "",
     "productId": "",
-    "comment": "Leave empty for auto-detection, or specify vendor/product IDs in hex format (e.g., '04f9', '20d1')"
+    "name": "Printer_USB_Printer_Port_2",
+    "comment": "Leave empty for auto-detection, or specify vendor/product IDs in hex format (e.g., '04f9', '20d1'). Set 'name' to specify thermal printer."
   },
   "server": {
     "port": 3000,

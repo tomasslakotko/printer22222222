@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Printer Server - Web Interface</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .status-bar {
+            background: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #4ade80;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.error {
+            background: #ef4444;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab-button {
+            flex: 1;
+            min-width: 150px;
+            padding: 15px 20px;
+            background: white;
+            border: none;
+            border-radius: 10px 10px 0 0;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 600;
+            color: #667eea;
+            transition: all 0.3s;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .tab-button:hover {
+            background: #f3f4f6;
+        }
+
+        .tab-button.active {
+            background: white;
+            color: #764ba2;
+            box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .tab-content {
+            display: none;
+            background: white;
+            padding: 30px;
+            border-radius: 0 10px 10px 10px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-group textarea {
+            min-height: 120px;
+            resize: vertical;
+            font-family: monospace;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #e5e7eb;
+            color: #374151;
+        }
+
+        .btn-secondary:hover {
+            background: #d1d5db;
+        }
+
+        .test-receipts {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+        }
+
+        .test-receipt-card {
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .test-receipt-card:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .test-receipt-card h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .test-receipt-card p {
+            color: #6b7280;
+            font-size: 0.9em;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .alert.success {
+            background: #d1fae5;
+            color: #065f46;
+            border: 1px solid #6ee7b7;
+        }
+
+        .alert.error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fca5a5;
+        }
+
+        .alert.show {
+            display: block;
+        }
+
+        .image-preview {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 8px;
+            margin-top: 10px;
+            display: none;
+        }
+
+        .image-preview.show {
+            display: block;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .tabs {
+                flex-direction: column;
+            }
+
+            .tab-button {
+                border-radius: 10px;
+                margin-bottom: 5px;
+            }
+
+            .tab-content {
+                border-radius: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🖨️ Printer Server</h1>
+            <p>Web Interface for Thermal Printer</p>
+        </div>
+
+        <div class="status-bar">
+            <div class="status-indicator">
+                <div class="status-dot" id="statusDot"></div>
+                <span id="statusText">Checking printer status...</span>
+            </div>
+            <div id="printerName"></div>
+        </div>
+
+        <div id="alert" class="alert"></div>
+
+        <div class="tabs">
+            <button class="tab-button active" onclick="showTab('text')">📝 Print Text</button>
+            <button class="tab-button" onclick="showTab('image')">🖼️ Print Image</button>
+            <button class="tab-button" onclick="showTab('receipt')">🧾 Test Receipts</button>
+            <button class="tab-button" onclick="showTab('label')">🏷️ Test Label</button>
+        </div>
+
+        <!-- Print Text Tab -->
+        <div id="text-tab" class="tab-content active">
+            <h2>Print Plain Text</h2>
+            <form id="textForm">
+                <div class="form-group">
+                    <label for="textInput">Text to Print:</label>
+                    <textarea id="textInput" placeholder="Enter text to print..."></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">🖨️ Print Text</button>
+            </form>
+        </div>
+
+        <!-- Print Image Tab -->
+        <div id="image-tab" class="tab-content">
+            <h2>Print Image</h2>
+            <form id="imageForm">
+                <div class="form-group">
+                    <label for="imageInput">Select Image:</label>
+                    <input type="file" id="imageInput" accept="image/*">
+                    <img id="imagePreview" class="image-preview" alt="Preview">
+                </div>
+                <button type="submit" class="btn btn-primary">🖨️ Print Image</button>
+            </form>
+        </div>
+
+        <!-- Test Receipts Tab -->
+        <div id="receipt-tab" class="tab-content">
+            <h2>Test Receipts</h2>
+            <p style="margin-bottom: 20px; color: #6b7280;">Click on a receipt template to print a test receipt:</p>
+            <div class="test-receipts">
+                <div class="test-receipt-card" onclick="printTestReceipt('simple')">
+                    <h3>Simple Receipt</h3>
+                    <p>Basic receipt with items and total</p>
+                </div>
+                <div class="test-receipt-card" onclick="printTestReceipt('pharmacy')">
+                    <h3>Pharmacy Receipt</h3>
+                    <p>Pharmacy receipt with medications</p>
+                </div>
+                <div class="test-receipt-card" onclick="printTestReceipt('detailed')">
+                    <h3>Detailed Receipt</h3>
+                    <p>Receipt with discounts and VAT</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Test Label Tab -->
+        <div id="label-tab" class="tab-content">
+            <h2>Test Lab Label</h2>
+            <form id="labelForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="labelTitle">Title:</label>
+                        <input type="text" id="labelTitle" value="LABORATORIJA">
+                    </div>
+                    <div class="form-group">
+                        <label for="labelPatientName">Patient Name:</label>
+                        <input type="text" id="labelPatientName" value="Jānis Bērziņš">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="labelPatientCode">Patient Code:</label>
+                        <input type="text" id="labelPatientCode" value="123456-78901">
+                    </div>
+                    <div class="form-group">
+                        <label for="labelDateOfBirth">Date of Birth:</label>
+                        <input type="text" id="labelDateOfBirth" value="01.01.1990">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="labelTestName">Test Name:</label>
+                        <input type="text" id="labelTestName" value="Hemoglobīns">
+                    </div>
+                    <div class="form-group">
+                        <label for="labelOrderNumber">Order Number:</label>
+                        <input type="text" id="labelOrderNumber" value="LAB-12345">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="labelBarcode">Barcode Text:</label>
+                    <input type="text" id="labelBarcode" value="LAB-12345-1">
+                </div>
+                <button type="submit" class="btn btn-primary">🖨️ Print Label</button>
+            </form>
+        </div>
+
+        <div id="loading" class="loading">
+            <div class="spinner"></div>
+            <p>Printing...</p>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = window.location.origin;
+        let printerStatus = null;
+
+        // Check printer status on load
+        async function checkStatus() {
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                const data = await response.json();
+                printerStatus = data;
+                
+                const statusDot = document.getElementById('statusDot');
+                const statusText = document.getElementById('statusText');
+                const printerName = document.getElementById('printerName');
+                
+                if (data.status === 'ok' && data.defaultPrinter !== 'none') {
+                    statusDot.className = 'status-dot';
+                    statusText.textContent = 'Printer Online';
+                    printerName.textContent = `Printer: ${data.defaultPrinter}`;
+                } else {
+                    statusDot.className = 'status-dot error';
+                    statusText.textContent = 'Printer Offline';
+                    printerName.textContent = 'No printer available';
+                }
+            } catch (error) {
+                document.getElementById('statusDot').className = 'status-dot error';
+                document.getElementById('statusText').textContent = 'Cannot connect to server';
+            }
+        }
+
+        // Show alert
+        function showAlert(message, type = 'success') {
+            const alert = document.getElementById('alert');
+            alert.className = `alert ${type} show`;
+            alert.textContent = message;
+            setTimeout(() => {
+                alert.classList.remove('show');
+            }, 5000);
+        }
+
+        // Show loading
+        function showLoading(show = true) {
+            document.getElementById('loading').classList.toggle('show', show);
+        }
+
+        // Tab switching
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            event.target.classList.add('active');
+            document.getElementById(`${tabName}-tab`).classList.add('active');
+        }
+
+        // Print text
+        document.getElementById('textForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const text = document.getElementById('textInput').value;
+            if (!text.trim()) {
+                showAlert('Please enter some text to print', 'error');
+                return;
+            }
+
+            showLoading(true);
+            try {
+                const response = await fetch(`${API_BASE}/print/text`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text })
+                });
+                const result = await response.json();
+                if (result.success) {
+                    showAlert('Text printed successfully!');
+                    document.getElementById('textInput').value = '';
+                } else {
+                    showAlert('Failed to print: ' + (result.error || 'Unknown error'), 'error');
+                }
+            } catch (error) {
+                showAlert('Error: ' + error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        });
+
+        // Image preview
+        document.getElementById('imageInput').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const preview = document.getElementById('imagePreview');
+                    preview.src = event.target.result;
+                    preview.classList.add('show');
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Print image (convert to base64 and send)
+        document.getElementById('imageForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const fileInput = document.getElementById('imageInput');
+            if (!fileInput.files[0]) {
+                showAlert('Please select an image', 'error');
+                return;
+            }
+
+            showLoading(true);
+            try {
+                const file = fileInput.files[0];
+                const reader = new FileReader();
+                
+                reader.onload = async (event) => {
+                    try {
+                        const base64Data = event.target.result; // Already includes data:image/... prefix
+                        
+                        const response = await fetch(`${API_BASE}/print/image`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({ 
+                                imageData: base64Data,
+                                maxWidth: 384 // 58mm printer width
+                            })
+                        });
+                        
+                        const result = await response.json();
+                        if (result.success) {
+                            showAlert('Image printed successfully!');
+                            fileInput.value = '';
+                            document.getElementById('imagePreview').classList.remove('show');
+                        } else {
+                            showAlert('Failed to print: ' + (result.error || 'Unknown error'), 'error');
+                        }
+                    } catch (error) {
+                        showAlert('Error: ' + error.message, 'error');
+                    } finally {
+                        showLoading(false);
+                    }
+                };
+                
+                reader.onerror = () => {
+                    showAlert('Error reading image file', 'error');
+                    showLoading(false);
+                };
+                
+                reader.readAsDataURL(file);
+            } catch (error) {
+                showAlert('Error: ' + error.message, 'error');
+                showLoading(false);
+            }
+        });
+
+        // Print test receipt
+        async function printTestReceipt(type) {
+            showLoading(true);
+            try {
+                let receiptData;
+                
+                switch(type) {
+                    case 'simple':
+                        receiptData = {
+                            clinicName: 'SIA BKUS',
+                            clinicAddress: 'Lileira iela 45, Rīga',
+                            clinicRegNumber: 'Reģ. 54325434543434',
+                            clinicPhone: 'Tel. +371 249243243',
+                            receiptNumber: 'TEST-' + Date.now().toString().slice(-6),
+                            date: new Date().toLocaleDateString('lv-LV'),
+                            time: new Date().toLocaleTimeString('lv-LV', { hour: '2-digit', minute: '2-digit' }),
+                            pharmacist: 'Test User',
+                            items: [
+                                { name: 'Test Item 1', qty: '1', price: '€5.00', total: '€5.00' },
+                                { name: 'Test Item 2', qty: '2', price: '€3.50', total: '€7.00' }
+                            ],
+                            subtotal: '€12.00',
+                            vat: '€1.44',
+                            total: '€13.44',
+                            paymentMethod: 'cash',
+                            footer: 'Paldies par pirkumu!'
+                        };
+                        break;
+                    case 'pharmacy':
+                        receiptData = {
+                            clinicName: 'SIA BKUS',
+                            clinicAddress: 'Lileira iela 45, Rīga',
+                            clinicRegNumber: 'Reģ. 54325434543434',
+                            clinicPhone: 'Tel. +371 249243243',
+                            receiptNumber: 'APT-' + Date.now().toString().slice(-6),
+                            date: new Date().toLocaleDateString('lv-LV'),
+                            time: new Date().toLocaleTimeString('lv-LV', { hour: '2-digit', minute: '2-digit' }),
+                            pharmacist: 'Farmaceits',
+                            items: [
+                                { name: 'Paracetamols', qty: '1', price: '€3.25', total: '€3.25' },
+                                { name: 'Ibuprofēns', qty: '1', price: '€5.50', total: '€5.50' }
+                            ],
+                            subtotal: '€8.75',
+                            vat: '€1.05',
+                            total: '€9.80',
+                            paymentMethod: 'card',
+                            footer: 'Paldies par pirkumu!'
+                        };
+                        break;
+                    case 'detailed':
+                        receiptData = {
+                            clinicName: 'SIA BKUS',
+                            clinicAddress: 'Lileira iela 45, Rīga',
+                            clinicRegNumber: 'Reģ. 54325434543434',
+                            clinicPhone: 'Tel. +371 249243243',
+                            receiptNumber: 'DET-' + Date.now().toString().slice(-6),
+                            date: new Date().toLocaleDateString('lv-LV'),
+                            time: new Date().toLocaleTimeString('lv-LV', { hour: '2-digit', minute: '2-digit' }),
+                            pharmacist: 'Test User',
+                            items: [
+                                { name: 'Item with Discount', qty: '1', price: '€10.00', total: '€5.00', discount: { percent: 50, amount: '€5.00' } },
+                                { name: 'Regular Item', qty: '2', price: '€4.00', total: '€8.00' }
+                            ],
+                            subtotal: '€18.00',
+                            totalDiscount: '€5.00',
+                            vat: '€1.56',
+                            total: '€14.56',
+                            paymentMethod: 'card',
+                            footer: 'Paldies par pirkumu!'
+                        };
+                        break;
+                }
+
+                const response = await fetch(`${API_BASE}/print/receipt`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(receiptData)
+                });
+                const result = await response.json();
+                if (result.success) {
+                    showAlert(`${type.charAt(0).toUpperCase() + type.slice(1)} receipt printed successfully!`);
+                } else {
+                    showAlert('Failed to print: ' + (result.error || 'Unknown error'), 'error');
+                }
+            } catch (error) {
+                showAlert('Error: ' + error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        }
+
+        // Print label
+        document.getElementById('labelForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            showLoading(true);
+            try {
+                const labelData = {
+                    title: document.getElementById('labelTitle').value,
+                    patientName: document.getElementById('labelPatientName').value,
+                    patientCode: document.getElementById('labelPatientCode').value,
+                    dateOfBirth: document.getElementById('labelDateOfBirth').value,
+                    testName: document.getElementById('labelTestName').value,
+                    orderNumber: document.getElementById('labelOrderNumber').value,
+                    orderedAt: new Date().toLocaleString('lv-LV'),
+                    partLabel: '1/1',
+                    barcodeText: document.getElementById('labelBarcode').value
+                };
+
+                const response = await fetch(`${API_BASE}/print/label`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(labelData)
+                });
+                const result = await response.json();
+                if (result.success) {
+                    showAlert('Label printed successfully!');
+                } else {
+                    showAlert('Failed to print: ' + (result.error || 'Unknown error'), 'error');
+                }
+            } catch (error) {
+                showAlert('Error: ' + error.message, 'error');
+            } finally {
+                showLoading(false);
+            }
+        });
+
+        // Initialize
+        checkStatus();
+        setInterval(checkStatus, 30000); // Check every 30 seconds
+    </script>
+</body>
+</html>
